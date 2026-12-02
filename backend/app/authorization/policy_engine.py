@@ -4,6 +4,7 @@ from typing import Any, Literal, overload
 from sqlalchemy import Select
 from sqlalchemy.orm.exc import DetachedInstanceError
 
+from app.authorization.configured_policy import denied_actions
 from app.authorization.authorization_errors import AuthorizationDenied
 from app.authorization.project_policies import (
     ProjectCollection,
@@ -31,6 +32,8 @@ POLICIES: dict[str, tuple[type, Callable[[User, Any], bool]]] = {
     "project:update": (Project, is_project_owner),
     "project:delete": (Project, is_project_owner),
     "project:manage_members": (Project, is_project_owner),
+    "project:audit": (Project, is_project_owner),
+    "task:attach": (Task, can_update_task),
     "task:create": (Project, is_project_member),
     "task:update": (Task, can_update_task),
     "task:delete": (Task, can_delete_task),
@@ -55,7 +58,10 @@ def authorize(user: User | None, action: str, resource: object) -> bool | Select
     against the proposed state. The completion policy never grants update access.
     """
     try:
-        if not isinstance(user, User) or user.id is None:
+        if not isinstance(user, User) or user.id is None or not isinstance(action, str):
+            raise AuthorizationDenied()
+
+        if action in denied_actions():
             raise AuthorizationDenied()
 
         if action == "project:list" and isinstance(resource, ProjectCollection):

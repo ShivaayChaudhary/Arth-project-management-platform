@@ -5,6 +5,7 @@ import sys
 
 from sqlalchemy import URL
 
+from app.authorization.configured_policy import denied_actions
 from app.core.config import get_auth_settings
 
 
@@ -23,6 +24,7 @@ def main() -> None:
     if not os.environ.get("SECRET_KEY"):
         os.environ["SECRET_KEY"] = secrets.token_hex(64)
     get_auth_settings()
+    denied_actions()
 
     subprocess.run(["alembic", "upgrade", "head"], check=True)
     os.execvp(sys.argv[1], sys.argv[1:])

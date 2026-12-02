@@ -111,6 +111,7 @@ Use [Swagger UI](http://127.0.0.1:8000/docs) or [OpenAPI JSON](http://127.0.0.1:
 | --- | --- | --- |
 | POST | `/api/auth/register` | `name`, `email`, `password` → user profile, `201`. Passwords must contain 12–128 characters. |
 | POST | `/api/auth/login` | `email`, `password` → `access_token`, `token_type`, and `expires_in` in seconds. |
+| POST | `/api/auth/refresh` | Rotate the refresh cookie and return a new access token. |
 | GET | `/api/auth/me` | Current user profile. |
 | POST | `/api/auth/logout` | Revokes the presented bearer token and returns confirmation. |
 | GET / POST | `/api/projects` | List accessible projects, or create a project with `name` and optional `description` (`201`). |
@@ -120,6 +121,10 @@ Use [Swagger UI](http://127.0.0.1:8000/docs) or [OpenAPI JSON](http://127.0.0.1:
 | GET / POST | `/api/projects/{project_id}/tasks` | List tasks in the project, or create a task (`201`). |
 | GET | `/api/tasks` | Search and page through tasks in accessible projects. |
 | GET / PUT / PATCH / DELETE | `/api/tasks/{task_id}` | Read, replace, partially update, or delete a task. |
+| GET | `/api/projects/{project_id}/activity` | List recent project activity for a member. |
+| GET | `/api/projects/{project_id}/audit` | List structured audit events for the owner. |
+| GET / POST | `/api/tasks/{task_id}/attachments` | List task files or upload raw bytes with a filename query parameter. |
+| GET | `/api/tasks/{task_id}/attachments/{file_id}` | Download a task file. |
 | GET | `/api/dashboard/stats` | Returns `total_projects`, `active_projects`, `total_tasks`, `completed_tasks`, and `pending_tasks`. |
 
 Task creation and PUT use `title` plus optional `description`, `assignee_id`, `due_date` (ISO 8601), `status` (default `Todo`), and `priority` (default `Medium`). PUT supplies the complete editable state, so omitted fields receive their defaults or become null. PATCH updates only supplied fields. Projects and task titles are trimmed and limited to 255 characters.
@@ -154,3 +159,30 @@ python -m pytest -q app/tests
 ```
 
 Coverage includes registration, credential validation, token rejection and revocation, project and task CRUD, membership rules, filtered pagination, dashboard scoping, and allow/deny checks for all seven policies. Tests supply their own database and signing settings.
+
+## Bonus features
+
+### Sessions and access policy
+
+Login sets a seven-day, HttpOnly, SameSite=Strict refresh cookie. The database stores only a digest of the refresh token. POST /api/auth/refresh accepts that cookie plus the current or expired, signed access bearer token for the same account. Each renewal consumes the previous refresh token and preserves the original expiration. The client retries an expired request once using a renewed access token. Sign-out clears the browser's refresh session and revokes its presented access token. Set SECURE_COOKIES=1 behind HTTPS.
+
+The optional PBAC_POLICY_FILE points to a JSON file with a denied_actions array. Docker Compose mounts backend/config/pbac.json. Changes take effect when the backend restarts. For example, {"denied_actions":["task:attach"]} disables uploads. Configuration can only add denials. The built-in resource checks remain mandatory.
+
+### Activity, files, and live updates
+
+Project members can open Activity to see recent changes. Owners also have an Audit log tab with event IDs, actor IDs, action, target IDs, and timestamps. Events are stored with the successful mutation. The API exposes the latest 50 events per view. Events remain in the database after project deletion, and project endpoints require an existing project.
+
+- GET /api/projects/{project_id}/activity and GET /api/projects/{project_id}/audit return recent events.
+- GET /api/tasks/{task_id}/attachments lists files. POST to the same endpoint with raw bytes and a filename query parameter uploads a file up to 5 MiB. Upload requires task update permission, and downloads require project membership.
+- GET /api/tasks/{task_id}/attachments/{file_id} downloads the original bytes. Files are stored in PostgreSQL and cascade when their tasks are deleted. The server forces download as binary data.
+- WS /api/projects/{project_id}/live accepts the access token as the first message. The server rechecks authorization and sends an activity version when changes occur. The client reloads the project lists and timeline when the version changes. The WebSocket checks PostgreSQL every two seconds.
+
+### Background email and caching
+
+Compose starts Redis, a background worker, and Mailpit. When SMTP is configured, adding a member or assigning a task queues an email in the same transaction. The worker retries failures with exponential backoff up to five attempts. Delivery is at least once, so an interruption after SMTP accepts a message can produce a duplicate. Failed jobs remain in PostgreSQL for inspection.
+
+By default, Compose delivers notifications to [the local Mailpit inbox](http://localhost:8025). Set MAILBOX_PORT to change its loopback port. For an SMTP relay, configure SMTP_HOST, SMTP_PORT, and SMTP_FROM. For an authenticated relay, set SMTP_STARTTLS=1 and provide SMTP_USER and SMTP_PASSWORD. Outside Compose, run python -m app.email_worker from backend/ with the same database and SMTP settings as the API.
+
+REDIS_URL enables the 15-second dashboard cache. Keys incorporate authenticated user, visible project scope, and activity version. The dashboard queries PostgreSQL when Redis is unavailable. Concurrent writes can briefly delay aggregate updates until the cache expires.
+
+Migration 0003 adds refresh_sessions, activity, attachments, and email_jobs. PostgreSQL remains the source of truth, and the Redis cache is disposable.

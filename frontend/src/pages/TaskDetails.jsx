@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { ErrorMessage, Loading } from "../components/Feedback";
+import TaskAttachments from "../components/TaskAttachments";
 import TaskBadge, { statuses } from "../components/TaskBadge";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
@@ -73,6 +74,7 @@ function TaskView({ initialTask }) {
           </button>
         </form>
       </div>
+      <TaskAttachments taskId={task.id} canUpdate={canUpdate} />
     </>
   );
 }

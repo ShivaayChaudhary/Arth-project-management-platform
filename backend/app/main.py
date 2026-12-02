@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.exceptions import AppError, register_exception_handlers
 from app.core.logging import configure_logging, log_request
 from app.core.security import DatabaseSession
-from app.routers import auth, dashboard, projects, tasks
+from app.routers import auth, dashboard, extensions, live, projects, tasks
 
 configure_logging()
 app = FastAPI(title="ARTH Project Management Platform")
@@ -15,6 +15,8 @@ app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(tasks.router)
 app.include_router(dashboard.router)
+app.include_router(extensions.router)
+app.include_router(live.router)
 
 
 @app.get("/healthz", include_in_schema=False)

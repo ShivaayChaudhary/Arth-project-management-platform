@@ -12,6 +12,7 @@ const messages = {
 };
 
 export function apiError(error) {
+  if (!error.isAxiosError) return error.message || "The action could not be completed.";
   const body = error.response?.data?.error;
   if (!body) {
     return error.response ? "The server could not complete the request." :

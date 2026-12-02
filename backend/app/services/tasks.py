@@ -6,6 +6,7 @@ from app.authorization.project_policies import ProjectCollection, member_project
 from app.core.exceptions import AppError
 from app.models import ProjectMember, Task, TaskStatus, User
 from app.schemas.tasks import TaskPage, TaskPatch, TaskQuery, TaskResponse, TaskWrite
+from app.services.activity import notify, record
 from app.services.projects import get_project
 
 
@@ -83,6 +84,9 @@ def create_task(db: Session, user: User, project_id: int, payload: TaskWrite) ->
         authorize(user, "task:complete", task)
     validate_assignee(db, project.id, task.assignee_id)
     db.add(task)
+    db.flush()
+    record(db, user.id, project.id, "task.created", task.id)
+    notify_assignee(db, task)
     db.commit()
     return task
 
@@ -107,15 +111,28 @@ def update_task(
     ):
         validate_assignee(db, task.project_id, proposed.assignee_id)
 
+    reassigned = proposed.assignee_id != task.assignee_id
+    status_changed = proposed.status != task.status
     for field, value in changes.items():
         setattr(task, field, value)
+    if changes:
+        record(db, user.id, task.project_id, "task.status_changed" if status_changed else "task.updated", task.id)
+    if reassigned:
+        notify_assignee(db, task)
     db.commit()
     return task
+
+
+def notify_assignee(db: Session, task: Task) -> None:
+    if task.assignee_id is not None:
+        assignee = db.get(User, task.assignee_id)
+        notify(db, assignee.email, "You have a task assignment", f"Task #{task.id} was assigned to you.")
 
 
 def delete_task(db: Session, user: User, task_id: int) -> None:
     task = get_task(db, task_id, for_update=True)
     authorize(user, "project:view", task.project)
     authorize(user, "task:delete", task)
+    record(db, user.id, task.project_id, "task.deleted", task.id)
     db.delete(task)
     db.commit()

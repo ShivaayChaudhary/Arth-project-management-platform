@@ -9,3 +9,5 @@ PyJWT
 pwdlib[argon2]
 pytest
 httpx
+redis
+websockets

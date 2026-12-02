@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.authorization.policy_engine import authorize
 from app.core.exceptions import AppError
 from app.models import ProjectMember, Task, TaskStatus, User
+from app.services.activity import notify, record
 from app.services.projects import get_project, read_project
 
 
@@ -33,6 +34,8 @@ def add_member(db: Session, user: User, project_id: int, member_id: int) -> Proj
 
     member = ProjectMember(project_id=project.id, user=member_user)
     db.add(member)
+    record(db, user.id, project.id, "member.added", member_id)
+    notify(db, member_user.email, "You joined a project", f"You were added to project #{project.id}.")
     db.commit()
     return member
 
@@ -56,5 +59,6 @@ def remove_member(db: Session, user: User, project_id: int, member_id: int) -> N
         )
         .values(assignee_id=None)
     )
+    record(db, user.id, project.id, "member.removed", member_id)
     db.delete(membership)
     db.commit()
