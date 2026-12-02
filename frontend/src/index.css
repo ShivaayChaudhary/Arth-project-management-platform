@@ -1,0 +1,51 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: Manrope, system-ui, sans-serif;
+  --color-ink: #18283f;
+  --color-muted: #53647a;
+  --color-line: #dce4ee;
+  --color-canvas: #f4f7fb;
+  --color-accent: #126b61;
+}
+
+@layer base {
+  body { @apply min-w-[320px] bg-canvas font-sans text-ink antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-3 outline-accent; }
+  button { @apply cursor-pointer disabled:cursor-not-allowed; }
+  select.input {
+    appearance: none;
+    padding-right: 2.1rem;
+    background-image: linear-gradient(45deg, transparent 50%, #53647a 50%), linear-gradient(135deg, #53647a 50%, transparent 50%);
+    background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+}
+
+@layer components {
+  .panel { @apply min-w-0 rounded-2xl border border-line bg-white; }
+  .page-header { @apply flex flex-wrap items-center justify-between gap-4; }
+  .page-title { @apply font-display text-3xl font-extrabold tracking-tight sm:text-4xl; }
+  .section-title { @apply font-display text-lg font-extrabold tracking-tight sm:text-xl; }
+  .icon-tile { @apply inline-grid size-11 place-items-center rounded-xl bg-[#e1f3ef] text-accent; }
+  .field { @apply grid min-w-0 gap-1.5 text-sm font-semibold; }
+  .input { @apply w-full min-w-0 rounded-xl border border-[#cbd6e3] bg-white px-3 py-2.5 text-base font-normal text-ink placeholder:text-muted/80 disabled:bg-canvas; }
+  .button { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors disabled:opacity-50; }
+  .button-primary { @apply bg-accent text-white hover:bg-[#0c534b]; }
+  .button-secondary { @apply border border-line bg-white text-ink hover:bg-canvas; }
+  .text-link { @apply font-semibold text-accent underline-offset-4 hover:underline; }
+  .icon-button { @apply grid size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-100 disabled:opacity-50; }
+  .nav-link { @apply flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-[#c1cce0] hover:bg-white/10 hover:text-white; }
+  .nav-link.active { @apply bg-[#2a3e58] text-[#bcf4e8]; }
+  .auth-side {
+    background-color: #152238;
+    background-image: radial-gradient(ellipse at bottom left, #1f5358 0%, transparent 60%), linear-gradient(150deg, transparent 65%, #23364f 100%);
+  }
+  .activity-progress { @apply h-2.5 w-full overflow-hidden rounded-full bg-[#e7eef4]; }
+  .activity-progress::-webkit-progress-bar { @apply rounded-full bg-[#e7eef4]; }
+  .activity-progress::-webkit-progress-value { @apply rounded-full bg-accent; }
+  .activity-progress::-moz-progress-bar { @apply rounded-full bg-accent; }
+}
