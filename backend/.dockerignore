@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!alembic.ini
+!container_start.py
+!app/
+!app/**
+!alembic/
+!alembic/**
+**/__pycache__
+**/*.py[cod]
+app/tests
