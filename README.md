@@ -186,3 +186,9 @@ By default, Compose delivers notifications to [the local Mailpit inbox](http://l
 REDIS_URL enables the 15-second dashboard cache. Keys incorporate authenticated user, visible project scope, and activity version. The dashboard queries PostgreSQL when Redis is unavailable. Concurrent writes can briefly delay aggregate updates until the cache expires.
 
 Migration 0003 adds refresh_sessions, activity, attachments, and email_jobs. PostgreSQL remains the source of truth, and the Redis cache is disposable.
+
+## Deploy a reviewer demo
+
+[Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FShivaayChaudhary%2FArth-project-management-platform) uses the root render.yaml Blueprint. The Blueprint provisions a web service, PostgreSQL, and a Redis-compatible cache on free plans. The hosted image serves the React app and FastAPI together, runs Alembic at startup, and uses secure refresh cookies. Copy the HTTPS URL from the web service once its deployment succeeds.
+
+The hosted demo uses a fresh database. The free Blueprint omits SMTP email delivery and the separate background worker. To demonstrate these two features, use the Docker Compose setup and its local Mailpit inbox. Free Render web services can sleep after inactivity, and free Render PostgreSQL databases expire after 30 days. Confirm the app is reachable before sharing its URL.
